@@ -1,14 +1,13 @@
-import React from 'react';
+import { Provider } from 'react-redux';
+import { store } from './store';
 import Healthcare from './Healthcare';
 
 function App() {
- 
   return (
-    <div>
-      <h1 style={{color: 'red', fontSize:40}} ></h1>
- <Healthcare />
- </div>
-  )
+    <Provider store={store}>
+      <Healthcare />
+    </Provider>
+  );
 }
 
 export default App;

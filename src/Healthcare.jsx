@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useCallback, createContext, useContext, useReducer } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { actions } from "./store";
 import * as recharts from "recharts";
 const { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } = recharts;
 
@@ -8,76 +10,11 @@ const { LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XA
 // ╚══════════════════════════════════════════════════════════════════════════════╝
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// §1 — REDUX STORE: Actions, Reducer, Provider, Hooks
+// §1 — REDUX STORE HOOKS (RTK via react-redux)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const A = {
-  SET_PATIENTS:"SET_PATIENTS",ADD_PATIENT:"ADD_PATIENT",UPDATE_PATIENT:"UPDATE_PATIENT",DELETE_PATIENT:"DELETE_PATIENT",
-  SET_APPOINTMENTS:"SET_APPOINTMENTS",ADD_APPOINTMENT:"ADD_APPOINTMENT",UPDATE_APPOINTMENT:"UPDATE_APPOINTMENT",DELETE_APPOINTMENT:"DELETE_APPOINTMENT",
-  SET_DOCTORS:"SET_DOCTORS",UPDATE_DOCTOR:"UPDATE_DOCTOR",
-  SET_RECORDS:"SET_RECORDS",ADD_RECORD:"ADD_RECORD",
-  SET_LAB_RESULTS:"SET_LAB_RESULTS",ADD_LAB_RESULT:"ADD_LAB_RESULT",UPDATE_LAB_RESULT:"UPDATE_LAB_RESULT",
-  SET_PRESCRIPTIONS:"SET_PRESCRIPTIONS",ADD_PRESCRIPTION:"ADD_PRESCRIPTION",UPDATE_PRESCRIPTION:"UPDATE_PRESCRIPTION",
-  SET_BILLING:"SET_BILLING",ADD_INVOICE:"ADD_INVOICE",UPDATE_INVOICE:"UPDATE_INVOICE",
-  SET_MESSAGES:"SET_MESSAGES",ADD_MESSAGE:"ADD_MESSAGE",MARK_READ:"MARK_READ",
-  SET_BEDS:"SET_BEDS",UPDATE_BED:"UPDATE_BED",
-  SET_DEPARTMENTS:"SET_DEPARTMENTS",
-  SET_USER:"SET_USER",SET_LOADING:"SET_LOADING",SET_THEME:"SET_THEME",
-  SET_INVENTORY:"SET_INVENTORY",UPDATE_INVENTORY:"UPDATE_INVENTORY",
-  SET_AUDIT_LOG:"SET_AUDIT_LOG",ADD_AUDIT:"ADD_AUDIT",
-};
-
-const init = {
-  patients:[],appointments:[],doctors:[],records:[],labResults:[],prescriptions:[],
-  billing:[],messages:[],beds:[],departments:[],inventory:[],auditLog:[],
-  user:{id:"D001",name:"Dr. Sarah Chen",role:"admin",specialty:"General Medicine",avatar:"SC",email:"sarah.chen@medvault.in"},
-  loading:false,theme:"dark",
-};
-
-function rootReducer(s,a){
-  const handlers={
-    [A.SET_PATIENTS]:(s,p)=>({...s,patients:p}),
-    [A.ADD_PATIENT]:(s,p)=>({...s,patients:[...s.patients,p]}),
-    [A.UPDATE_PATIENT]:(s,p)=>({...s,patients:s.patients.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.DELETE_PATIENT]:(s,p)=>({...s,patients:s.patients.filter(x=>x.id!==p)}),
-    [A.SET_APPOINTMENTS]:(s,p)=>({...s,appointments:p}),
-    [A.ADD_APPOINTMENT]:(s,p)=>({...s,appointments:[...s.appointments,p]}),
-    [A.UPDATE_APPOINTMENT]:(s,p)=>({...s,appointments:s.appointments.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.DELETE_APPOINTMENT]:(s,p)=>({...s,appointments:s.appointments.filter(x=>x.id!==p)}),
-    [A.SET_DOCTORS]:(s,p)=>({...s,doctors:p}),
-    [A.UPDATE_DOCTOR]:(s,p)=>({...s,doctors:s.doctors.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.SET_RECORDS]:(s,p)=>({...s,records:p}),
-    [A.ADD_RECORD]:(s,p)=>({...s,records:[...s.records,p]}),
-    [A.SET_LAB_RESULTS]:(s,p)=>({...s,labResults:p}),
-    [A.ADD_LAB_RESULT]:(s,p)=>({...s,labResults:[...s.labResults,p]}),
-    [A.UPDATE_LAB_RESULT]:(s,p)=>({...s,labResults:s.labResults.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.SET_PRESCRIPTIONS]:(s,p)=>({...s,prescriptions:p}),
-    [A.ADD_PRESCRIPTION]:(s,p)=>({...s,prescriptions:[...s.prescriptions,p]}),
-    [A.UPDATE_PRESCRIPTION]:(s,p)=>({...s,prescriptions:s.prescriptions.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.SET_BILLING]:(s,p)=>({...s,billing:p}),
-    [A.ADD_INVOICE]:(s,p)=>({...s,billing:[...s.billing,p]}),
-    [A.UPDATE_INVOICE]:(s,p)=>({...s,billing:s.billing.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.SET_MESSAGES]:(s,p)=>({...s,messages:p}),
-    [A.ADD_MESSAGE]:(s,p)=>({...s,messages:[p,...s.messages]}),
-    [A.MARK_READ]:(s,p)=>({...s,messages:s.messages.map(x=>x.id===p?{...x,read:true}:x)}),
-    [A.SET_BEDS]:(s,p)=>({...s,beds:p}),
-    [A.UPDATE_BED]:(s,p)=>({...s,beds:s.beds.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.SET_DEPARTMENTS]:(s,p)=>({...s,departments:p}),
-    [A.SET_USER]:(s,p)=>({...s,user:p}),
-    [A.SET_LOADING]:(s,p)=>({...s,loading:p}),
-    [A.SET_THEME]:(s,p)=>({...s,theme:p}),
-    [A.SET_INVENTORY]:(s,p)=>({...s,inventory:p}),
-    [A.UPDATE_INVENTORY]:(s,p)=>({...s,inventory:s.inventory.map(x=>x.id===p.id?{...x,...p}:x)}),
-    [A.SET_AUDIT_LOG]:(s,p)=>({...s,auditLog:p}),
-    [A.ADD_AUDIT]:(s,p)=>({...s,auditLog:[p,...s.auditLog]}),
-  };
-  return (handlers[a.type]||((s)=>s))(s,a.payload);
-}
-
-const Ctx=createContext();
-const useStore=()=>useContext(Ctx);
-const useSel=(fn)=>{const{state}=useStore();return fn(state);};
-const useDis=()=>{const{dispatch}=useStore();return dispatch;};
+const useSel = (fn) => useSelector(fn);
+const useDis = () => useDispatch();
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // §2 — SEED DATA (Simulated Database)
@@ -369,6 +306,12 @@ const IC={
   Clipboard:(p)=><I {...p} d={<><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></>}/>,
   FileText:(p)=><I {...p} d={<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></>}/>,
   Zap:(p)=><I {...p} d={<><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></>}/>,
+  Globe:(p)=><I {...p} d={<><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></>}/>,
+  Newspaper:(p)=><I {...p} d={<><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 0-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></>}/>,
+  Sun:(p)=><I {...p} d={<><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></>}/>,
+  Moon:(p)=><I {...p} d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>,
+  Virus:(p)=><I {...p} d={<><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></>}/>,
+  Pencil:(p)=><I {...p} d={<><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></>}/>,
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -734,6 +677,112 @@ const CSS=`
 .pay-radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--brd2);transition:all var(--tr);flex-shrink:0}
 .pay-radio.sel{border-color:var(--acc);background:var(--acc);box-shadow:0 0 0 3px var(--acc-d)}
 .bk-success-icon{width:76px;height:76px;border-radius:50%;background:var(--grn-d);border:2px solid var(--grn);display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+
+/* ── Light mode ──────────────────────────────────────────── */
+.app.light{--bg0:#f0f4fc;--bg1:#ffffff;--bg2:#f6f9ff;--bg3:#edf1fa;--bg4:#e3e9f5;--bg5:#d8e0ef;--brd:#dde4f0;--brd2:#c8d2e8;--t1:#0d1629;--t2:#2d3a5e;--t3:#556080;--t4:#8a97b8;--acc:#0077b6;--acc2:#005f99;--acc-d:rgba(0,119,182,.1);--acc-g:rgba(0,119,182,.2);--grn:#00a651;--grn-d:rgba(0,166,81,.1);--red:#d32f2f;--red-d:rgba(211,47,47,.1);--ylw:#f57c00;--ylw-d:rgba(245,124,0,.1);--pur:#7b1fa2;--pur-d:rgba(123,31,162,.1);--sh:0 4px 20px rgba(0,0,0,.1);--sh2:0 8px 32px rgba(0,0,0,.15)}
+.app.light .app{background:var(--bg0)}
+
+/* ── Skeleton loader ──────────────────────────────────────── */
+.skel{background:var(--bg3);border-radius:var(--r);overflow:hidden;position:relative;flex-shrink:0}
+.skel::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);animation:sk 1.5s infinite}
+@keyframes sk{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* ── Calendar ─────────────────────────────────────────────── */
+.cal-wrap{padding:12px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 4px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-day-header{font-size:9px;font-weight:700;color:var(--t4);text-align:center;padding:6px 2px;text-transform:uppercase;letter-spacing:.5px}
+.cal-cell{min-height:80px;background:var(--bg3);border:1px solid var(--brd);border-radius:var(--r);padding:6px;cursor:pointer;transition:all var(--tr);overflow:hidden}
+.cal-cell:hover{border-color:var(--brd2);background:var(--bg4)}
+.cal-cell.today{border-color:var(--acc);background:var(--acc-d)}
+.cal-cell.empty-cell{background:transparent;border-color:transparent;cursor:default;min-height:80px}
+.cal-date{font-size:11px;font-weight:700;color:var(--t3);margin-bottom:3px;font-family:var(--fm)}
+.cal-cell.today .cal-date{color:var(--acc)}
+.cal-event{font-size:9px;background:var(--pur-d);color:var(--pur);border-radius:3px;padding:2px 5px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:2px solid var(--pur)}
+.cal-event.urgent{background:var(--red-d);color:var(--red);border-left-color:var(--red)}
+.cal-event.confirmed{background:var(--grn-d);color:var(--grn);border-left-color:var(--grn)}
+.cal-more{font-size:9px;color:var(--t4);margin-top:1px}
+@media(max-width:768px){.cal-cell{min-height:52px;padding:4px}.cal-event{display:none}.cal-cell.has-evt::after{content:attr(data-n);font-size:9px;background:var(--acc-d);color:var(--acc);padding:1px 4px;border-radius:3px;display:block;text-align:center}}
+
+/* ── News ─────────────────────────────────────────────────── */
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.news-card{background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r2);overflow:hidden;cursor:pointer;transition:all var(--tr);display:flex;flex-direction:column}
+.news-card:hover{transform:translateY(-3px);box-shadow:var(--sh);border-color:var(--brd2)}
+.news-img{width:100%;height:160px;object-fit:cover;background:var(--bg3);display:block}
+.news-img-ph{width:100%;height:160px;background:linear-gradient(135deg,var(--bg3),var(--bg4));display:flex;align-items:center;justify-content:center;color:var(--t4)}
+.news-body{padding:14px;flex:1;display:flex;flex-direction:column}
+.news-src{font-size:9px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.news-title{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:6px;flex:1}
+.news-desc{font-size:11.5px;color:var(--t3);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px}
+.news-date{font-size:10px;color:var(--t4);font-family:var(--fm)}
+.news-cats{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.news-cat{font-size:9px;background:var(--acc-d);color:var(--acc);border:1px solid var(--acc-g);padding:1px 6px;border-radius:3px;font-weight:600}
+
+/* ── Drug search ──────────────────────────────────────────── */
+.drug-result{background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r2);padding:18px;cursor:pointer;transition:all var(--tr)}
+.drug-result:hover{border-color:var(--acc);background:var(--bg3)}
+.drug-result.sel{border-color:var(--acc);background:var(--acc-d)}
+.drug-detail{background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r2);padding:20px}
+.drug-section{margin-bottom:16px}
+.drug-section h4{font-size:11px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.drug-section p{font-size:12.5px;color:var(--t2);line-height:1.6}
+.drug-tag{display:inline-block;background:var(--acc-d);color:var(--acc);border:1px solid rgba(0,229,255,.15);border-radius:4px;padding:2px 8px;font-size:10px;font-weight:600;margin:2px}
+
+/* ── Global stats ─────────────────────────────────────────── */
+.gs-num{font-size:26px;font-weight:800;font-family:var(--fm);letter-spacing:-1px}
+.gs-ctry{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--brd);font-size:12px}
+.gs-ctry:last-child{border-bottom:none}
+.gs-rank{font-size:10px;font-weight:700;color:var(--t4);font-family:var(--fm);width:18px;text-align:right;flex-shrink:0}
+.gs-flag{font-size:18px;width:24px;text-align:center;flex-shrink:0}
+.gs-bar-wrap{flex:1;height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.gs-bar{height:100%;background:var(--red);border-radius:3px;transition:width 1.2s ease}
+
+/* ── Quick search ─────────────────────────────────────────── */
+.qs-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:150;display:flex;align-items:flex-start;justify-content:center;padding-top:80px;animation:fi .15s ease}
+.qs-box{background:var(--bg2);border:1px solid var(--brd2);border-radius:var(--r3);width:92%;max-width:600px;overflow:hidden;box-shadow:var(--sh2)}
+.qs-inp{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--brd)}
+.qs-inp input{flex:1;background:none;border:none;color:var(--t1);font-size:15px;font-family:var(--ff);outline:none}
+.qs-inp input::placeholder{color:var(--t4)}
+.qs-res{max-height:380px;overflow-y:auto}
+.qs-lbl{font-size:9px;font-weight:700;color:var(--t4);text-transform:uppercase;letter-spacing:1.5px;padding:8px 18px 4px}
+.qs-item{display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer;transition:background var(--tr)}
+.qs-item:hover,.qs-item:focus{background:var(--bg3);outline:none}
+.qs-item-ico{width:32px;height:32px;border-radius:8px;background:var(--bg4);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.qs-info{flex:1}.qs-name{font-size:13px;font-weight:600}.qs-sub{font-size:11px;color:var(--t4);margin-top:1px}
+.qs-hint{font-size:11px;color:var(--t4);padding:12px 18px;text-align:center}
+
+/* ── Clock ────────────────────────────────────────────────── */
+.top-clock{font-family:var(--fm);font-size:11px;color:var(--t4);padding:5px 10px;background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r);white-space:nowrap}
+
+/* ── Compose ──────────────────────────────────────────────── */
+.compose-to{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 12px;background:var(--bg1);border:1px solid var(--brd);border-radius:var(--r);cursor:text;min-height:40px}
+.compose-to input{flex:1;min-width:120px;background:none;border:none;color:var(--t1);font-size:13px;font-family:var(--ff);outline:none}
+.compose-chip{display:inline-flex;align-items:center;gap:4px;background:var(--acc-d);color:var(--acc);border:1px solid var(--acc-g);border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600}
+
+@media(max-width:768px){.news-grid{grid-template-columns:1fr}.qs-box{width:97%}.top-clock{display:none}}
+
+/* ── Hospital Map ─────────────────────────────────────────────────────────── */
+.map-layout{display:grid;grid-template-columns:1fr 360px;gap:20px}
+.map-container{height:460px;width:100%;background:var(--bg3);position:relative}
+.map-sidebar{display:flex;flex-direction:column;overflow:hidden;background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r2)}
+.map-hospital-card{padding:16px 18px;border-bottom:1px solid var(--brd);background:linear-gradient(135deg,var(--acc-d),transparent)}
+.map-place-list{flex:1;overflow-y:auto;max-height:400px}
+.map-place-item{padding:12px 16px;border-bottom:1px solid var(--brd);transition:background var(--tr);cursor:default}
+.map-place-item:hover{background:var(--bg3)}
+.map-place-item:last-child{border-bottom:none}
+.map-route-bar{padding:14px 18px;border-top:1px solid var(--brd);background:var(--bg3)}
+.map-route-steps{margin-top:12px;max-height:200px;overflow-y:auto;border-radius:8px;background:var(--bg2);border:1px solid var(--brd)}
+.map-step{display:flex;gap:10px;padding:9px 14px;border-bottom:1px solid var(--brd);align-items:flex-start}
+.map-step:last-child{border-bottom:none}
+.map-step-num{font-family:var(--fm);font-size:10px;color:var(--acc);min-width:20px;padding-top:2px}
+.map-step-text{font-size:12px;color:var(--t2);flex:1;line-height:1.5}
+.map-step-dist{font-family:var(--fm);font-size:11px;color:var(--t4);white-space:nowrap}
+.map-pat-addr{max-height:140px;overflow-y:auto}
+.map-pat-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.map-pat-row:last-child{border-bottom:none}
+.map-no-key{padding:48px 24px;text-align:center}
+.map-key-hint{background:var(--bg3);border:1px solid var(--brd);border-radius:10px;padding:16px 24px;display:inline-block;text-align:left;margin-bottom:16px}
+@media(max-width:1024px){.map-layout{grid-template-columns:1fr}}
 `;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -765,6 +814,53 @@ function Empty({icon:Ico,msg}){return <div className="empty">{Ico&&<Ico sz={36} 
 const fmtCurrency=(n)=>`₹${n.toLocaleString('en-IN')}`;
 
 const getInitials=(n)=>n.split(' ').map(w=>w[0]).join('').slice(0,2);
+
+function Skel({h=14,w='100%',style={}}){return <div className="skel" style={{height:h,width:w,...style}}/>}
+
+
+function QuickSearch({open,onClose,go,viewPt}){
+  const[q,setQ]=useState('');
+  const pts=useSel(s=>s.patients);
+  const drs=useSel(s=>s.doctors);
+  const aps=useSel(s=>s.appointments);
+  useEffect(()=>{if(open)setQ('');},[open]);
+  useEffect(()=>{
+    const h=(e)=>{if(e.key==='Escape')onClose();};
+    document.addEventListener('keydown',h);
+    return()=>document.removeEventListener('keydown',h);
+  },[onClose]);
+  if(!open)return null;
+  const lq=q.toLowerCase();
+  const fPts=q.length>1?pts.filter(p=>p.name.toLowerCase().includes(lq)||p.id.toLowerCase().includes(lq)).slice(0,4):[];
+  const fDrs=q.length>1?drs.filter(d=>d.name.toLowerCase().includes(lq)||d.specialty.toLowerCase().includes(lq)).slice(0,3):[];
+  const fAps=q.length>1?aps.filter(a=>a.patientName.toLowerCase().includes(lq)||a.doctorName.toLowerCase().includes(lq)).slice(0,3):[];
+  const hasResults=fPts.length||fDrs.length||fAps.length;
+  return(<div className="qs-ov" onClick={onClose}>
+    <div className="qs-box" onClick={e=>e.stopPropagation()}>
+      <div className="qs-inp"><IC.Search sz={16} c="var(--t4)"/><input autoFocus placeholder="Search patients, doctors, appointments..." value={q} onChange={e=>setQ(e.target.value)}/><button className="btn btn-g btn-ic btn-sm" onClick={onClose}><IC.Close sz={14}/></button></div>
+      <div className="qs-res">
+        {!q&&<div className="qs-hint">Type to search across patients, doctors and appointments</div>}
+        {q&&!hasResults&&<div className="qs-hint">No results for "{q}"</div>}
+        {fPts.length>0&&<><div className="qs-lbl">Patients</div>{fPts.map(p=><div key={p.id} className="qs-item" onClick={()=>{viewPt(p.id);onClose();}}>
+          <div className="qs-item-ico"><IC.Patients sz={16} c="var(--acc)"/></div>
+          <div className="qs-info"><div className="qs-name">{p.name}</div><div className="qs-sub">{p.id} · {p.bloodGroup} · {p.status}</div></div>
+          <Badge s={p.status}/>
+        </div>)}</>}
+        {fDrs.length>0&&<><div className="qs-lbl">Doctors</div>{fDrs.map(d=><div key={d.id} className="qs-item" onClick={()=>{go('doctors');onClose();}}>
+          <div className="qs-item-ico" style={{background:'linear-gradient(135deg,var(--acc),var(--pur))',borderRadius:8}}><span style={{fontSize:11,fontWeight:700,color:'#fff'}}>{d.avatar}</span></div>
+          <div className="qs-info"><div className="qs-name">{d.name}</div><div className="qs-sub">{d.specialty} · {d.experience} yrs</div></div>
+          <Badge s={d.available?'available':'occupied'}/>
+        </div>)}</>}
+        {fAps.length>0&&<><div className="qs-lbl">Appointments</div>{fAps.map(a=><div key={a.id} className="qs-item" onClick={()=>{go('appointments');onClose();}}>
+          <div className="qs-item-ico"><IC.Calendar sz={16} c="var(--ylw)"/></div>
+          <div className="qs-info"><div className="qs-name">{a.patientName}</div><div className="qs-sub">{a.date} at {a.time} · {a.doctorName}</div></div>
+          <Badge s={a.status}/>
+        </div>)}</>}
+        {!q&&<div style={{padding:'12px 18px',display:'flex',gap:8,flexWrap:'wrap'}}>{['Patients','Doctors','Appointments','Billing','Messages'].map(s=><span key={s} style={{background:'var(--bg3)',border:'1px solid var(--brd)',borderRadius:6,padding:'4px 10px',fontSize:11,cursor:'pointer',color:'var(--t3)'}} onClick={()=>{go(s.toLowerCase());onClose();}}>{s}</span>)}</div>}
+      </div>
+    </div>
+  </div>);
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // §6 — PAGE: DASHBOARD
@@ -913,8 +1009,8 @@ function PagePatients({toast,go,viewPt,selPt}){
 
   const handleAdd=()=>{
     const np={...form,id:`P${String(pts.length+1).padStart(3,'0')}`,age:parseInt(form.age)||0,conditions:form.conditions?form.conditions.split(",").map(c=>c.trim()):[],allergies:form.allergies?form.allergies.split(",").map(c=>c.trim()):[],status:"active",lastVisit:new Date().toISOString().split('T')[0],registeredDate:new Date().toISOString().split('T')[0],emergencyContact:"",vitals:{bp:"120/80",hr:72,temp:98.6,wt:70,ht:170,spo2:98,rr:14,bmi:24.2},photo:null};
-    dis({type:A.ADD_PATIENT,payload:np});setShowAdd(false);setForm({name:"",age:"",gender:"Male",phone:"",email:"",bloodGroup:"O+",conditions:"",allergies:"",address:"",insurance:""});toast("Patient registered successfully","success");
-    dis({type:A.ADD_AUDIT,payload:{id:`AU${Date.now()}`,timestamp:new Date().toISOString(),user:"Dr. Sarah Chen",action:"Registered Patient",target:`${np.id} — ${np.name}`,ip:"192.168.1.45"}});
+    dis(actions.patients.addPatient(np));setShowAdd(false);setForm({name:"",age:"",gender:"Male",phone:"",email:"",bloodGroup:"O+",conditions:"",allergies:"",address:"",insurance:""});toast("Patient registered successfully","success");
+    dis(actions.auditLog.addAudit({id:`AU${Date.now()}`,timestamp:new Date().toISOString(),user:"Dr. Sarah Chen",action:"Registered Patient",target:`${np.id} — ${np.name}`,ip:"192.168.1.45"}));
   };
 
   // Detail view
@@ -985,7 +1081,7 @@ function PagePatients({toast,go,viewPt,selPt}){
         <td><span style={{fontFamily:'var(--fm)',fontWeight:700,color:p.vitals.spo2<95?'var(--red)':'var(--grn)'}}>{p.vitals.spo2}%</span></td>
         <td><Badge s={p.status}/></td>
         <td style={{fontFamily:'var(--fm)',fontSize:11}}>{p.lastVisit}</td>
-        <td><div className="abtns"><button className="btn btn-g btn-sm btn-ic" onClick={()=>viewPt(p.id)}><IC.Eye sz={14}/></button><button className="btn btn-g btn-sm btn-ic" onClick={()=>{dis({type:A.DELETE_PATIENT,payload:p.id});toast(`${p.name} removed`,"info")}}><IC.Trash sz={14} c="var(--red)"/></button></div></td>
+        <td><div className="abtns"><button className="btn btn-g btn-sm btn-ic" onClick={()=>viewPt(p.id)}><IC.Eye sz={14}/></button><button className="btn btn-g btn-sm btn-ic" onClick={()=>{dis(actions.patients.deletePatient(p.id));toast(`${p.name} removed`,"info")}}><IC.Trash sz={14} c="var(--red)"/></button></div></td>
       </tr>)}
       {filtered.length===0&&<tr><td colSpan={9}><Empty msg="No patients found"/></td></tr>}
     </tbody></table></div></div></div>
@@ -1015,7 +1111,7 @@ function PageAppointments({toast}){
 
   const handleAdd=()=>{const pt=pts.find(p=>p.id===form.patientId);const dr=drs.find(d=>d.id===form.doctorId);if(!pt||!dr)return;
     const na={id:`AP${String(aps.length+1).padStart(3,'0')}`,patientId:form.patientId,patientName:pt.name,doctorId:form.doctorId,doctorName:dr.name,date:form.date,time:form.time,endTime:"",type:form.type,status:"pending",notes:form.notes,department:dr.specialty,room:form.room||"TBD",priority:form.priority};
-    dis({type:A.ADD_APPOINTMENT,payload:na});setShowAdd(false);toast("Appointment scheduled","success");
+    dis(actions.appointments.addAppointment(na));setShowAdd(false);toast("Appointment scheduled","success");
   };
 
   return(<>
@@ -1032,9 +1128,9 @@ function PageAppointments({toast}){
         <td>{a.type}</td><td style={{fontFamily:'var(--fm)',fontSize:11}}>{a.room}</td>
         <td><PriorityPill p={a.priority}/></td><td><Badge s={a.status}/></td>
         <td><div className="abtns">
-          {a.status==='pending'&&<button className="btn btn-sm" style={{background:'var(--grn-d)',color:'var(--grn)',border:'1px solid rgba(0,230,118,.2)'}} onClick={()=>{dis({type:A.UPDATE_APPOINTMENT,payload:{id:a.id,status:'confirmed'}});toast("Confirmed","success")}}><IC.Check sz={12}/></button>}
-          {(a.status==='confirmed'||a.status==='in-progress')&&<button className="btn btn-sm" style={{background:'var(--pur-d)',color:'var(--pur)',border:'1px solid rgba(179,136,255,.2)'}} onClick={()=>{dis({type:A.UPDATE_APPOINTMENT,payload:{id:a.id,status:'completed'}});toast("Completed","info")}}>Done</button>}
-          <button className="btn btn-g btn-sm btn-ic" onClick={()=>{dis({type:A.DELETE_APPOINTMENT,payload:a.id});toast("Cancelled","error")}}><IC.Trash sz={13} c="var(--red)"/></button>
+          {a.status==='pending'&&<button className="btn btn-sm" style={{background:'var(--grn-d)',color:'var(--grn)',border:'1px solid rgba(0,230,118,.2)'}} onClick={()=>{dis(actions.appointments.updateAppointment({id:a.id,status:'confirmed'}));toast("Confirmed","success")}}><IC.Check sz={12}/></button>}
+          {(a.status==='confirmed'||a.status==='in-progress')&&<button className="btn btn-sm" style={{background:'var(--pur-d)',color:'var(--pur)',border:'1px solid rgba(179,136,255,.2)'}} onClick={()=>{dis(actions.appointments.updateAppointment({id:a.id,status:'completed'}));toast("Completed","info")}}>Done</button>}
+          <button className="btn btn-g btn-sm btn-ic" onClick={()=>{dis(actions.appointments.deleteAppointment(a.id));toast("Cancelled","error")}}><IC.Trash sz={13} c="var(--red)"/></button>
         </div></td>
       </tr>)}
       {filtered.length===0&&<tr><td colSpan={9}><Empty msg="No appointments"/></td></tr>}
@@ -1061,7 +1157,7 @@ function PageRecords({toast}){
   const[search,setSearch]=useState("");const[showAdd,setShowAdd]=useState(false);
   const[form,setForm]=useState({patientId:"",diagnosis:"",prescription:"",notes:"",type:"Consultation",doctor:"Dr. Sarah Chen",icd:""});
   const filtered=recs.filter(r=>{const p=pts.find(x=>x.id===r.patientId);return(p?.name||"").toLowerCase().includes(search.toLowerCase())||r.diagnosis.toLowerCase().includes(search.toLowerCase())});
-  const handleAdd=()=>{dis({type:A.ADD_RECORD,payload:{id:`R${String(recs.length+1).padStart(3,'0')}`,patientId:form.patientId,date:new Date().toISOString().split('T')[0],...form}});setShowAdd(false);toast("Record added","success")};
+  const handleAdd=()=>{dis(actions.records.addRecord({id:`R${String(recs.length+1).padStart(3,'0')}`,patientId:form.patientId,date:new Date().toISOString().split('T')[0],...form}));setShowAdd(false);toast("Record added","success")};
   return(<>
     <div style={{display:'flex',gap:10,marginBottom:20,flexWrap:'wrap',alignItems:'center'}}><div className="srch" style={{flex:1,minWidth:180}}><IC.Search sz={14}/><input placeholder="Search records..." value={search} onChange={e=>setSearch(e.target.value)}/></div><button className="btn btn-p" onClick={()=>setShowAdd(true)}><IC.Plus sz={14}/>Add Record</button></div>
     <div className="pnl"><div className="pnl-b"><div className="dtbl-wrap"><table className="dtbl"><thead><tr><th>ID</th><th>Patient</th><th>Date</th><th>Doctor</th><th>Type</th><th>ICD</th><th>Diagnosis</th><th>Prescription</th></tr></thead><tbody>
@@ -1108,10 +1204,19 @@ function PageBilling({toast}){
 
 function PageMessages({toast}){
   const msgs=useSel(s=>s.messages),dis=useDis();const[sel,setSel]=useState(null);
+  const[showCompose,setShowCompose]=useState(false);
+  const[compose,setCompose]=useState({to:'',subject:'',body:'',priority:'normal'});
   const selected=msgs.find(m=>m.id===sel);
-  return(<div className="cgrid"><div>
-    <div className="pnl"><div className="pnl-h"><span className="pnl-t"><IC.Mail sz={15} c="var(--acc)"/>Inbox</span><span style={{fontSize:11,color:'var(--t4)'}}>{msgs.filter(m=>!m.read).length} unread</span></div>
-      <div className="pnl-b">{msgs.map(m=><div key={m.id} className={`msg-item ${!m.read?'unread':''}`} onClick={()=>{setSel(m.id);if(!m.read)dis({type:A.MARK_READ,payload:m.id})}}>
+  const handleSend=()=>{
+    if(!compose.to||!compose.subject||!compose.body)return;
+    const nm={id:`M${Date.now()}`,from:'Dr. Sarah Chen',fromId:'D001',to:compose.to,toId:'',subject:compose.subject,body:compose.body,date:new Date().toISOString(),read:false,priority:compose.priority,thread:`T${Date.now()}`};
+    dis(actions.messages.addMessage(nm));
+    setShowCompose(false);setCompose({to:'',subject:'',body:'',priority:'normal'});
+    toast('Message sent','success');
+  };
+  return(<><div className="cgrid"><div>
+    <div className="pnl"><div className="pnl-h"><span className="pnl-t"><IC.Mail sz={15} c="var(--acc)"/>Inbox</span><div style={{display:'flex',gap:8,alignItems:'center'}}><span style={{fontSize:11,color:'var(--t4)'}}>{msgs.filter(m=>!m.read).length} unread</span><button className="btn btn-p btn-sm" onClick={()=>setShowCompose(true)}><IC.Pencil sz={12}/>Compose</button></div></div>
+      <div className="pnl-b">{msgs.map(m=><div key={m.id} className={`msg-item ${!m.read?'unread':''}`} onClick={()=>{setSel(m.id);if(!m.read)dis(actions.messages.markRead(m.id))}}>
         <div style={{flex:1}}><div className="msg-from">{m.from}</div><div className="msg-subj">{m.subject}</div><div style={{fontSize:10,color:'var(--t4)',fontFamily:'var(--fm)',marginTop:3}}>{m.date.replace('T',' · ')}</div></div>
         <PriorityPill p={m.priority}/>
       </div>)}</div>
@@ -1122,7 +1227,14 @@ function PageMessages({toast}){
       <div className="msg-body">{selected.body}</div>
       <div style={{padding:18,borderTop:'1px solid var(--brd)',display:'flex',gap:8}}><button className="btn btn-p btn-sm"><IC.Send sz={13}/>Reply</button><button className="btn btn-s btn-sm">Forward</button></div>
     </div>:<div className="pnl"><div className="pnl-b pad"><Empty icon={IC.Mail} msg="Select a message to read"/></div></div>}
-  </div></div>);
+  </div></div>
+  <Modal open={showCompose} onClose={()=>setShowCompose(false)} title="New Message" footer={<><button className="btn btn-s" onClick={()=>setShowCompose(false)}>Cancel</button><button className="btn btn-p" onClick={handleSend} disabled={!compose.to||!compose.subject||!compose.body}><IC.Send sz={13}/>Send</button></>}>
+    <div className="fg"><label className="fl">To</label><input className="fi" value={compose.to} onChange={e=>setCompose(c=>({...c,to:e.target.value}))} placeholder="Recipient name or department"/></div>
+    <div className="fg"><label className="fl">Subject</label><input className="fi" value={compose.subject} onChange={e=>setCompose(c=>({...c,subject:e.target.value}))} placeholder="Message subject"/></div>
+    <div className="fg"><label className="fl">Priority</label><select className="fsel" value={compose.priority} onChange={e=>setCompose(c=>({...c,priority:e.target.value}))}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+    <div className="fg"><label className="fl">Message</label><textarea className="fta" style={{minHeight:120}} value={compose.body} onChange={e=>setCompose(c=>({...c,body:e.target.value}))} placeholder="Type your message..."/></div>
+  </Modal>
+  </>);
 }
 
 function PageBeds({toast}){
@@ -1251,14 +1363,18 @@ function PageSettings({toast}){
 
 function Shell(){
   const dis=useDis();const user=useSel(s=>s.user);const msgs=useSel(s=>s.messages);
+  const theme=useSel(s=>s.theme);
   const[page,setPage]=useState("dashboard");const[sbOpen,setSbOpen]=useState(false);const[toasts,setToasts]=useState([]);
-  const[selPt,setSelPt]=useState(null);const[gSearch,setGSearch]=useState("");const[srchOpen,setSrchOpen]=useState(false);
+  const[selPt,setSelPt]=useState(null);const[qOpen,setQOpen]=useState(false);
+  const[clock,setClock]=useState(()=>new Date());
+  useEffect(()=>{const t=setInterval(()=>setClock(new Date()),1000);return()=>clearInterval(t);},[]);
+  useEffect(()=>{const h=(e)=>{if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();setQOpen(o=>!o);}};document.addEventListener('keydown',h);return()=>document.removeEventListener('keydown',h);},[]);
 
   useEffect(()=>{(async()=>{
-    dis({type:A.SET_LOADING,payload:true});
+    dis(actions.loading.setLoading(true));
     const[p,ap,d,r,l,rx,b,m,bd,dp,inv,au]=await Promise.all([API.patients.getAll(),API.appointments.getAll(),API.doctors.getAll(),API.records.getAll(),API.labs.getAll(),API.prescriptions.getAll(),API.billing.getAll(),API.messages.getAll(),API.beds.getAll(),API.departments.getAll(),API.inventory.getAll(),API.audit.getAll()]);
-    dis({type:A.SET_PATIENTS,payload:p});dis({type:A.SET_APPOINTMENTS,payload:ap});dis({type:A.SET_DOCTORS,payload:d});dis({type:A.SET_RECORDS,payload:r});dis({type:A.SET_LAB_RESULTS,payload:l});dis({type:A.SET_PRESCRIPTIONS,payload:rx});dis({type:A.SET_BILLING,payload:b});dis({type:A.SET_MESSAGES,payload:m});dis({type:A.SET_BEDS,payload:bd});dis({type:A.SET_DEPARTMENTS,payload:dp});dis({type:A.SET_INVENTORY,payload:inv});dis({type:A.SET_AUDIT_LOG,payload:au});
-    dis({type:A.SET_LOADING,payload:false});
+    dis(actions.patients.setPatients(p));dis(actions.appointments.setAppointments(ap));dis(actions.doctors.setDoctors(d));dis(actions.records.setRecords(r));dis(actions.labResults.setLabResults(l));dis(actions.prescriptions.setPrescriptions(rx));dis(actions.billing.setBilling(b));dis(actions.messages.setMessages(m));dis(actions.beds.setBeds(bd));dis(actions.departments.setDepartments(dp));dis(actions.inventory.setInventory(inv));dis(actions.auditLog.setAuditLog(au));
+    dis(actions.loading.setLoading(false));
   })()},[dis]);
 
   const toast=useCallback((msg,type="info")=>{const id=Date.now();setToasts(p=>[...p,{id,message:msg,type}]);setTimeout(()=>setToasts(p=>p.filter(t=>t.id!==id)),4000)},[]);
@@ -1296,11 +1412,20 @@ function Shell(){
       {id:"audit",label:"Audit Log",icon:IC.Shield},
       {id:"settings",label:"Settings",icon:IC.Settings},
     ]},
+    {section:"Health Resources",items:[
+      {id:"news",label:"Health News",icon:IC.Newspaper},
+      {id:"drugs",label:"Drug Search",icon:IC.Pill},
+      {id:"globalstats",label:"Global Statistics",icon:IC.Globe},
+      {id:"hospitalmap",label:"Hospital Locator",icon:IC.Map},
+    ]},
   ];
 
-  const titles={"book-appointment":"Book Appointment",dashboard:"Dashboard",analytics:"Analytics",patients:selPt?"Patient Details":"Patients",appointments:"Appointments",records:"Medical Records",lab:"Laboratory",prescriptions:"Prescriptions",doctors:"Medical Team",beds:"Bed Management",departments:"Departments",inventory:"Pharmacy & Inventory",billing:"Billing & Invoices",messages:"Messages",audit:"Audit Log",settings:"Settings"};
+  const titles={"book-appointment":"Book Appointment",dashboard:"Dashboard",analytics:"Analytics",patients:selPt?"Patient Details":"Patients",appointments:"Appointments",records:"Medical Records",lab:"Laboratory",prescriptions:"Prescriptions",doctors:"Medical Team",beds:"Bed Management",departments:"Departments",inventory:"Pharmacy & Inventory",billing:"Billing & Invoices",messages:"Messages",audit:"Audit Log",settings:"Settings",news:"Health News",drugs:"Drug Search",globalstats:"Global Health Statistics",hospitalmap:"Hospital Locator & Routes"};
 
-  return(<div className="app"><style>{CSS}</style>
+  const toggleTheme=()=>dis(actions.theme.setTheme(theme==='dark'?'light':'dark'));
+  const fmtClock=(d)=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+
+  return(<div className={`app ${theme==='light'?'light':''}`}><style>{CSS}</style>
     <aside className={`sb ${sbOpen?'open':''}`}>
       <div className="sb-brand"><div className="sb-logo">+</div><div><h2>MedVault</h2><span>Healthcare Pro</span></div></div>
       <nav className="sb-nav">
@@ -1321,13 +1446,11 @@ function Shell(){
       <header className="top">
         <div className="top-l"><button className="mob-btn" onClick={()=>setSbOpen(!sbOpen)}><IC.Menu sz={19}/></button><h1 className="top-t">{titles[page]}</h1></div>
         <div className="top-r">
-          <div className={`srch ${srchOpen?"mob-open":""}`}>
-            <IC.Search sz={14}/>
-            <input placeholder="Search..." value={gSearch} onChange={e=>setGSearch(e.target.value)} onBlur={()=>setSrchOpen(false)} autoFocus={srchOpen}/>
-          </div>
-          <button className="top-btn mob-srch-btn" onClick={()=>setSrchOpen(o=>!o)}><IC.Search sz={17}/></button>
+          <span className="top-clock hide-mob">{fmtClock(clock)}</span>
+          <button className="top-btn hide-mob" style={{fontSize:11,padding:'5px 10px',gap:5,display:'flex',alignItems:'center'}} onClick={()=>setQOpen(true)} title="Ctrl+K / ⌘K"><IC.Search sz={13}/>Search <span style={{fontFamily:'var(--fm)',fontSize:9,color:'var(--t4)',background:'var(--bg3)',padding:'1px 5px',borderRadius:3}}>⌘K</span></button>
+          <button className="top-btn mob-srch-btn" onClick={()=>setQOpen(true)}><IC.Search sz={17}/></button>
           <button className="top-btn" onClick={()=>go('messages')}><IC.Mail sz={17}/>{unread>0&&<span className="ndot"/>}</button>
-          <button className="top-btn hide-mob" onClick={()=>toast("System operational","info")}><IC.Bell sz={17}/></button>
+          <button className="top-btn hide-mob" onClick={toggleTheme} title={theme==='dark'?'Switch to light mode':'Switch to dark mode'}>{theme==='dark'?<IC.Sun sz={17}/>:<IC.Moon sz={17}/>}</button>
           <button className="top-btn hide-mob" onClick={()=>go('settings')}><IC.Settings sz={17}/></button>
         </div>
       </header>
@@ -1349,10 +1472,15 @@ function Shell(){
         {page==="audit"&&<PageAudit/>}
         {page==="settings"&&<PageSettings toast={toast}/>}
         {page==="book-appointment"&&<PageBookAppointment toast={toast}/>}
+        {page==="news"&&<PageHealthNews toast={toast}/>}
+        {page==="drugs"&&<PageDrugSearch toast={toast}/>}
+        {page==="globalstats"&&<PageGlobalStats toast={toast}/>}
+        {page==="hospitalmap"&&<PageHospitalMap toast={toast}/>}
       </main>
     </div>
 
     <Toasts list={toasts} onDismiss={dismissToast}/>
+    <QuickSearch open={qOpen} onClose={()=>setQOpen(false)} go={go} viewPt={viewPt}/>
   </div>);
 }
 
@@ -1403,6 +1531,25 @@ const SPEC_FEE={"General Medicine":1000,"Cardiology":2500,"Endocrinology":2000,"
 const TIME_SLOTS=["09:00","09:30","10:00","10:30","11:00","11:30","12:00","14:00","14:30","15:00","15:30","16:00","16:30","17:00"];
 const addMins=(t,m)=>{const[h,mn]=t.split(":").map(Number),tot=h*60+mn+m;return`${String(Math.floor(tot/60)).padStart(2,"0")}:${String(tot%60).padStart(2,"0")}`;};
 
+// ── Razorpay: load SDK on demand ──────────────────────────────────────────────
+// Set REACT_APP_RAZORPAY_KEY_ID in your .env file.
+// Get your key at https://dashboard.razorpay.com → Settings → API Keys.
+const RZP_KEY = process.env.REACT_APP_RAZORPAY_KEY_ID || "";
+
+function loadRazorpayScript(){
+  return new Promise(resolve=>{
+    if(window.Razorpay){resolve(true);return;}
+    const s=document.createElement("script");
+    s.src="https://checkout.razorpay.com/v1/checkout.js";
+    s.onload=()=>resolve(true);
+    s.onerror=()=>resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
+// ── Payment methods that go through Razorpay checkout ─────────────────────────
+const RZP_METHODS=["UPI","Card"];
+
 function PageBookAppointment({toast}){
   const drs=useSel(s=>s.doctors);
   const dis=useDis();
@@ -1420,7 +1567,78 @@ function PageBookAppointment({toast}){
   const fee=selDoc?SPEC_FEE[selDoc.specialty]||1500:0;
   const today=new Date().toISOString().split("T")[0];
 
-  // ── Promise chain: book appointment → process payment ──────────────────────
+  // ── Shared: save appointment to store after booking ────────────────────────
+  const saveAppointment=(apData)=>{
+    dis(actions.appointments.addAppointment(apData));
+    dis(actions.auditLog.addAudit({id:`AU${Date.now()}`,timestamp:new Date().toISOString(),user:form.patientName,action:"Booked Appointment",target:`${apData.id} — ${selDoc.name}`,ip:"—"}));
+  };
+
+  // ── Razorpay checkout handler ──────────────────────────────────────────────
+  const openRazorpay=(appointment)=>{
+    if(!RZP_KEY){
+      toast("Razorpay key not configured. Add REACT_APP_RAZORPAY_KEY_ID to .env","error");
+      setProcessing(false);
+      return;
+    }
+    loadRazorpayScript().then(loaded=>{
+      if(!loaded){toast("Failed to load payment gateway. Check your connection.","error");setProcessing(false);return;}
+      const options={
+        key:RZP_KEY,
+        amount:fee*100,         // Razorpay expects amount in paise
+        currency:"INR",
+        name:"MedVault Pro",
+        description:`${form.type} — ${selDoc.name}`,
+        // order_id: "order_xxx",  // add this when you have a backend that creates Razorpay orders
+        prefill:{name:form.patientName,contact:form.patientPhone},
+        notes:{appointmentId:appointment.id,doctorName:selDoc.name,specialty:selDoc.specialty},
+        theme:{color:"#00e5ff"},
+        modal:{
+          ondismiss:()=>{toast("Payment cancelled.","info");setProcessing(false);}
+        },
+        handler:(response)=>{
+          // response.razorpay_payment_id  — always present
+          // response.razorpay_order_id    — present if you create an order on your backend
+          // response.razorpay_signature   — verify this on your backend for production
+          setTxnData({
+            txnId:response.razorpay_payment_id,
+            amount:fee,
+            method:payMethod,
+            patientName:form.patientName,
+            status:"success",
+            timestamp:new Date().toISOString(),
+          });
+          setBookingRef(appointment.id);
+          setStep(6);
+          toast("Payment successful! Appointment confirmed.","success");
+          setProcessing(false);
+        },
+      };
+      const rzp=new window.Razorpay(options);
+      rzp.on("payment.failed",(r)=>{
+        toast(`Payment failed: ${r.error.description}`,"error");
+        setProcessing(false);
+      });
+      rzp.open();
+    });
+  };
+
+  // ── Cash / Insurance: simulated offline flow ───────────────────────────────
+  const handleOfflinePayment=(appointment)=>{
+    API.payments.process({appointmentId:appointment.id,amount:fee,method:payMethod,patientName:form.patientName})
+      .then(payment=>{
+        setTxnData(payment);
+        setBookingRef(appointment.id);
+        setStep(6);
+        toast("Appointment confirmed!","success");
+        setProcessing(false);
+      })
+      .catch(err=>{
+        toast(err.message||"Booking failed.","error");
+        setProcessing(false);
+      });
+  };
+
+  // ── Main handler: book appointment first, then route to payment ────────────
   const handleBook=()=>{
     if(processing)return;
     setProcessing(true);
@@ -1443,16 +1661,12 @@ function PageBookAppointment({toast}){
 
     API.appointments.book(apData)
       .then(appointment=>{
-        dis({type:A.ADD_APPOINTMENT,payload:appointment});
-        dis({type:A.ADD_AUDIT,payload:{id:`AU${Date.now()}`,timestamp:new Date().toISOString(),user:form.patientName,action:"Booked Appointment",target:`${appointment.id} — ${selDoc.name}`,ip:"—"}});
-        return API.payments.process({appointmentId:appointment.id,amount:fee,method:payMethod,patientName:form.patientName});
-      })
-      .then(payment=>{
-        setTxnData(payment);
-        setBookingRef(apData.id);
-        setStep(6);
-        toast("Appointment confirmed & payment processed!","success");
-        setProcessing(false);
+        saveAppointment(appointment);
+        if(RZP_METHODS.includes(payMethod)){
+          openRazorpay(appointment);
+        } else {
+          handleOfflinePayment(appointment);
+        }
       })
       .catch(err=>{
         toast(err.message||"Booking failed. Please try again.","error");
@@ -1728,12 +1942,22 @@ function PageBookAppointment({toast}){
                 onClick={handleBook}
               >
                 {processing
-                  ?<><span className="spin" style={{width:14,height:14,marginRight:6}}/>Processing Payment...</>
-                  :<>Confirm & Pay ₹{fee.toLocaleString("en-IN")}</>}
+                  ?<><span className="spin" style={{width:14,height:14,marginRight:6}}/>Processing...</>
+                  :RZP_METHODS.includes(payMethod)
+                    ?<>Pay ₹{fee.toLocaleString("en-IN")} via Razorpay</>
+                    :<>Confirm Appointment</>}
               </button>
-              <p style={{textAlign:"center",fontSize:11,color:"var(--t4)",marginTop:10}}>
-                🔒 Secured by 256-bit SSL encryption
-              </p>
+              {RZP_METHODS.includes(payMethod)&&(
+                <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,marginTop:10}}>
+                  <span style={{fontSize:11,color:"var(--t4)"}}>🔒 Secured by</span>
+                  <span style={{fontSize:11,fontWeight:700,color:"#528FF0",letterSpacing:.5}}>Razorpay</span>
+                </div>
+              )}
+              {!RZP_METHODS.includes(payMethod)&&(
+                <p style={{textAlign:"center",fontSize:11,color:"var(--t4)",marginTop:10}}>
+                  {payMethod==="Cash"?"Pay at the counter on your appointment day.":"Our billing team will contact your insurer directly."}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -1793,8 +2017,1012 @@ function PageBookAppointment({toast}){
   );
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// §H1 — PAGE: HEALTH NEWS
+// Sources: The Guardian Open Platform API (test key) + GNews (optional key)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+// Keys from .env — "test" Guardian key works out-of-the-box for development
+const GUARDIAN_KEY = process.env.REACT_APP_GUARDIAN_KEY || 'test';
+const GNEWS_KEY    = process.env.REACT_APP_GNEWS_KEY    || '';
+
+// ── News topic tabs ────────────────────────────────────────────────────────────
+const NEWS_TOPICS = [
+  { label: 'Top Health',   guardian: 'health',          gnews: 'health',    icon: '🏥' },
+  { label: 'Medicine',     guardian: 'medicine',         gnews: 'medicine',  icon: '💊' },
+  { label: 'Research',     guardian: 'medical+research', gnews: 'research',  icon: '🔬' },
+  { label: 'Mental Health',guardian: 'mental+health',    gnews: 'psychology',icon: '🧠' },
+  { label: 'Nutrition',    guardian: 'nutrition',        gnews: 'nutrition', icon: '🥗' },
+];
+
+// ── Normalise a Guardian article → common shape ────────────────────────────────
+function normaliseGuardian(item) {
+  return {
+    title:   item.webTitle,
+    desc:    item.fields?.trailText  || '',
+    url:     item.webUrl,
+    image:   item.fields?.thumbnail  || null,
+    author:  item.fields?.byline     || 'The Guardian',
+    date:    item.webPublicationDate,
+    source:  'The Guardian',
+    srcColor:'var(--acc)',
+  };
+}
+
+// ── Normalise a GNews article → common shape ──────────────────────────────────
+function normaliseGNews(item) {
+  return {
+    title:   item.title,
+    desc:    item.description || '',
+    url:     item.url,
+    image:   item.image || null,
+    author:  item.source?.name || 'GNews',
+    date:    item.publishedAt,
+    source:  item.source?.name || 'GNews',
+    srcColor:'var(--grn)',
+  };
+}
+
+// ── Fetch from The Guardian ────────────────────────────────────────────────────
+function fetchGuardian(topic, page = 1) {
+  const q = encodeURIComponent(topic.guardian);
+  const fields = 'thumbnail,trailText,byline';
+  const url =
+    `https://content.guardianapis.com/search` +
+    `?q=${q}&tag=tone/news&page-size=20&page=${page}` +
+    `&order-by=newest&show-fields=${fields}` +
+    `&api-key=${GUARDIAN_KEY}`;
+  return fetch(url)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => (d.response?.results || []).map(normaliseGuardian));
+}
+
+// ── Fetch from GNews ───────────────────────────────────────────────────────────
+function fetchGNews(topic) {
+  if (!GNEWS_KEY) return Promise.resolve([]);
+  const url =
+    `https://gnews.io/api/v4/search` +
+    `?q=${encodeURIComponent(topic.gnews)}` +
+    `&lang=en&max=20&token=${GNEWS_KEY}`;
+  return fetch(url)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => (d.articles || []).map(normaliseGNews));
+}
+
+// ── Deduplicate by title ───────────────────────────────────────────────────────
+function dedup(articles) {
+  const seen = new Set();
+  return articles.filter(a => {
+    const k = a.title?.slice(0, 60).toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+// ── The news page component ────────────────────────────────────────────────────
+function PageHealthNews({ toast }) {
+  const [articles, setArticles] = useState([]);
+  const [loading,  setLoading]  = useState(true);
+  const [topicIdx, setTopicIdx] = useState(0);
+  const [search,   setSearch]   = useState('');
+  const [page,     setPage]     = useState(1);
+  const [hasMore,  setHasMore]  = useState(true);
+  const [tick,     setTick]     = useState(0);   // bump to force refresh
+
+  const topic = NEWS_TOPICS[topicIdx];
+
+  // fetch on topic change, page change, or manual refresh
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    if (page === 1) setArticles([]);
+
+    Promise.allSettled([
+      fetchGuardian(topic, page),
+      fetchGNews(topic),
+    ]).then(results => {
+      if (cancelled) return;
+
+      const guardianOk = results[0].status === 'fulfilled';
+      const gnewsOk    = results[1].status === 'fulfilled';
+
+      const combined = dedup([
+        ...(guardianOk ? results[0].value : []),
+        ...(gnewsOk    ? results[1].value : []),
+      ]);
+
+      if (!guardianOk && !gnewsOk) {
+        toast('Failed to load news. Check your connection.', 'error');
+      } else if (!guardianOk) {
+        toast('Guardian feed unavailable — showing GNews only', 'warn');
+      }
+
+      setArticles(prev => page === 1 ? combined : dedup([...prev, ...combined]));
+      setHasMore(combined.length >= 10);
+      setLoading(false);
+    });
+
+    return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [topicIdx, page, tick]);
+
+  const changeTopic = (i) => { setTopicIdx(i); setPage(1); setSearch(''); };
+  const refresh     = ()  => { setPage(1); setTick(t => t + 1); };
+  const loadMore    = ()  => setPage(p => p + 1);
+
+  const fmtDate = (iso) => {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch { return ''; }
+  };
+
+  const filtered = search
+    ? articles.filter(a =>
+        a.title?.toLowerCase().includes(search.toLowerCase()) ||
+        a.desc?.toLowerCase().includes(search.toLowerCase()))
+    : articles;
+
+  return (
+    <>
+      {/* ── Header bar ── */}
+      <div style={{ display:'flex', gap:10, marginBottom:16, flexWrap:'wrap', alignItems:'center' }}>
+        <div className="srch" style={{ flex:1, minWidth:180 }}>
+          <IC.Search sz={14}/>
+          <input placeholder="Search articles..." value={search} onChange={e => setSearch(e.target.value)}/>
+        </div>
+        <button className="btn btn-g btn-sm" onClick={refresh} title="Refresh" disabled={loading}>
+          <IC.Refresh sz={14}/>{loading ? 'Loading…' : 'Refresh'}
+        </button>
+      </div>
+
+      {/* ── Topic tabs ── */}
+      <div className="pnl" style={{ marginBottom:20 }}>
+        <div className="tabs" style={{ padding:'0 12px' }}>
+          {NEWS_TOPICS.map((t, i) => (
+            <button key={i} className={`tab ${topicIdx === i ? 'on' : ''}`} onClick={() => changeTopic(i)}>
+              {t.icon} {t.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ padding:'10px 18px 6px', display:'flex', gap:10, alignItems:'center', borderTop:'1px solid var(--brd)' }}>
+          <span style={{ fontSize:11, color:'var(--t4)' }}>
+            Sources:&nbsp;
+            <span style={{ color:'var(--acc)', fontWeight:600 }}>The Guardian</span>
+            {GNEWS_KEY && <><span style={{ color:'var(--t4)' }}>&nbsp;+&nbsp;</span><span style={{ color:'var(--grn)', fontWeight:600 }}>GNews</span></>}
+          </span>
+          {!loading && <span style={{ fontSize:11, color:'var(--t4)', marginLeft:'auto' }}>{filtered.length} article{filtered.length !== 1 ? 's' : ''}</span>}
+        </div>
+      </div>
+
+      {/* ── Skeleton while loading first page ── */}
+      {loading && page === 1 && (
+        <div className="news-grid">
+          {Array(8).fill(0).map((_, i) => (
+            <div key={i} className="pnl" style={{ overflow:'hidden' }}>
+              <Skel h={160} style={{ borderRadius:0 }}/>
+              <div style={{ padding:14 }}>
+                <Skel h={9}  w="45%" style={{ marginBottom:8 }}/>
+                <Skel h={14} style={{ marginBottom:5 }}/>
+                <Skel h={14} w="85%" style={{ marginBottom:5 }}/>
+                <Skel h={11} w="55%" style={{ marginBottom:8 }}/>
+                <Skel h={10} w="40%"/>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* ── No results ── */}
+      {!loading && filtered.length === 0 && (
+        <Empty icon={IC.Newspaper} msg={search ? `No articles matching "${search}"` : 'No articles found. Try refreshing.'}/>
+      )}
+
+      {/* ── Article grid ── */}
+      {filtered.length > 0 && (
+        <div className="news-grid">
+          {filtered.map((item, i) => (
+            <a key={i} className="news-card" href={item.url} target="_blank" rel="noreferrer"
+              onClick={e => { e.preventDefault(); window.open(item.url, '_blank'); }}>
+              {item.image ? (
+                <img
+                  className="news-img"
+                  src={item.image}
+                  alt=""
+                  onError={e => { e.currentTarget.style.display = 'none'; e.currentTarget.nextSibling.style.display = 'flex'; }}
+                />
+              ) : null}
+              <div className="news-img-ph" style={{ display: item.image ? 'none' : 'flex' }}>
+                <IC.Newspaper sz={34} c="var(--t4)"/>
+              </div>
+              <div className="news-body">
+                <div className="news-src" style={{ color: item.srcColor }}>{item.source}</div>
+                <div className="news-title">{item.title}</div>
+                {item.desc && (
+                  <div className="news-desc">{item.desc.replace(/<[^>]*>/g, '')}</div>
+                )}
+                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginTop:'auto', paddingTop:8 }}>
+                  <div className="news-date">{fmtDate(item.date)}</div>
+                  {item.author && <div style={{ fontSize:10, color:'var(--t4)', textAlign:'right', maxWidth:140, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{item.author}</div>}
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+
+      {/* ── Load more ── */}
+      {!loading && hasMore && !search && filtered.length > 0 && (
+        <div style={{ textAlign:'center', marginTop:24 }}>
+          <button className="btn btn-s" onClick={loadMore}>Load more articles</button>
+        </div>
+      )}
+      {loading && page > 1 && (
+        <div className="ldg"><span className="spin"/>Loading more…</div>
+      )}
+    </>
+  );
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// §H2 — PAGE: DRUG SEARCH (OpenFDA API)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function PageDrugSearch({toast}){
+  const[query,setQuery]=useState('');
+  const[results,setResults]=useState([]);
+  const[loading,setLoading]=useState(false);
+  const[selected,setSelected]=useState(null);
+  const[searched,setSearched]=useState(false);
+
+  const doSearch=(q)=>{
+    const term=q.trim();if(!term)return;
+    setLoading(true);setResults([]);setSelected(null);setSearched(true);
+    const url=`https://api.fda.gov/drug/label.json?search=(openfda.brand_name:"${encodeURIComponent(term)}"+openfda.generic_name:"${encodeURIComponent(term)}")&limit=15`;
+    fetch(url)
+      .then(r=>r.json())
+      .then(data=>{
+        if(data.results){setResults(data.results);setLoading(false);}
+        else{setLoading(false);toast('No results found in FDA database','info');}
+      })
+      .catch(()=>{
+        setLoading(false);
+        toast('FDA Drug API unavailable. Try again.','error');
+      });
+  };
+
+  const getNames=(r)=>{
+    const brand=(r.openfda?.brand_name||[])[0]||'';
+    const generic=(r.openfda?.generic_name||[])[0]||'';
+    return{brand,generic};
+  };
+
+  return(<>
+    <div className="pnl" style={{marginBottom:20}}>
+      <div className="pnl-h"><span className="pnl-t"><IC.Pill sz={15} c="var(--grn)"/>FDA Drug Database</span><span style={{fontSize:11,color:'var(--t4)'}}>Powered by OpenFDA</span></div>
+      <div style={{padding:20}}>
+        <div style={{display:'flex',gap:10}}>
+          <div className="srch" style={{flex:1}}><IC.Search sz={14}/><input placeholder="Search by brand or generic name (e.g. Aspirin, Metformin, Amoxicillin)..." value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&doSearch(query)}/></div>
+          <button className="btn btn-p" onClick={()=>doSearch(query)} disabled={loading}>{loading?<><span className="spin" style={{width:12,height:12}}/>Searching...</>:<><IC.Search sz={13}/>Search</>}</button>
+        </div>
+        <div style={{marginTop:12,display:'flex',gap:6,flexWrap:'wrap'}}>
+          {['Aspirin','Metformin','Paracetamol','Amlodipine','Atorvastatin','Omeprazole','Losartan','Ibuprofen'].map(s=><button key={s} className="btn btn-g btn-sm" style={{border:'1px solid var(--brd)'}} onClick={()=>{setQuery(s);doSearch(s);}}>{s}</button>)}
+        </div>
+      </div>
+    </div>
+
+    {loading&&<div className="rg-2">{Array(6).fill(0).map((_,i)=><div key={i} className="pnl" style={{padding:18}}><Skel h={18} w="60%" style={{marginBottom:10}}/><Skel h={12} w="80%" style={{marginBottom:8}}/><Skel h={12} w="50%"/></div>)}</div>}
+
+    {searched&&!loading&&results.length===0&&<Empty icon={IC.Pill} msg="No FDA records found. Try a different name."/>}
+
+    {!loading&&results.length>0&&<div style={{display:'flex',gap:20,flexWrap:'wrap',alignItems:'flex-start'}}>
+      <div style={{flex:'1 1 260px',minWidth:260}}>
+        <div style={{fontSize:11,color:'var(--t4)',marginBottom:10}}>{results.length} result{results.length>1?'s':''} found</div>
+        {results.map((r,i)=>{const{brand,generic}=getNames(r);return<div key={i} className={`drug-result ${selected===i?'sel':''}`} onClick={()=>setSelected(selected===i?null:i)}>
+          <div style={{fontWeight:700,fontSize:14,marginBottom:2}}>{brand||generic||'Unknown Drug'}</div>
+          {brand&&generic&&brand!==generic&&<div style={{fontSize:12,color:'var(--t3)',marginBottom:6}}>Generic: {generic.toLowerCase()}</div>}
+          <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+            {(r.openfda?.route||[]).slice(0,2).map((rt,j)=><span key={j} className="drug-tag">{rt}</span>)}
+            {(r.openfda?.dosage_form||[]).slice(0,1).map((df,j)=><span key={j} className="drug-tag" style={{background:'var(--pur-d)',color:'var(--pur)',borderColor:'rgba(179,136,255,.2)'}}>{df}</span>)}
+          </div>
+        </div>;})}
+      </div>
+
+      {selected!==null&&results[selected]&&(()=>{const r=results[selected];const{brand,generic}=getNames(r);return(
+        <div style={{flex:'2 1 400px',minWidth:300}}>
+          <div className="drug-detail">
+            <div style={{marginBottom:18,paddingBottom:16,borderBottom:'1px solid var(--brd)'}}>
+              <h3 style={{fontSize:20,fontWeight:800,marginBottom:4}}>{brand||generic}</h3>
+              {brand&&generic&&<p style={{fontSize:13,color:'var(--t3)'}}>Generic: <strong>{generic.toLowerCase()}</strong></p>}
+              <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:10}}>
+                {(r.openfda?.manufacturer_name||[]).slice(0,1).map((mn,i)=><span key={i} className="drug-tag">{mn}</span>)}
+                {(r.openfda?.route||[]).map((rt,i)=><span key={i} className="drug-tag">{rt}</span>)}
+                {(r.openfda?.dosage_form||[]).slice(0,2).map((df,i)=><span key={i} className="drug-tag" style={{background:'var(--pur-d)',color:'var(--pur)',borderColor:'rgba(179,136,255,.2)'}}>{df}</span>)}
+              </div>
+            </div>
+            {r.indications_and_usage&&<div className="drug-section"><h4>Indications & Usage</h4><p>{r.indications_and_usage[0]?.slice(0,600)}{r.indications_and_usage[0]?.length>600?'...':''}</p></div>}
+            {r.dosage_and_administration&&<div className="drug-section"><h4>Dosage & Administration</h4><p>{r.dosage_and_administration[0]?.slice(0,500)}{r.dosage_and_administration[0]?.length>500?'...':''}</p></div>}
+            {r.warnings&&<div className="drug-section"><h4 style={{color:'var(--red)'}}>Warnings</h4><p style={{color:'var(--t2)'}}>{r.warnings[0]?.slice(0,400)}{r.warnings[0]?.length>400?'...':''}</p></div>}
+            {r.contraindications&&<div className="drug-section"><h4 style={{color:'var(--ylw)'}}>Contraindications</h4><p>{r.contraindications[0]?.slice(0,400)}{r.contraindications[0]?.length>400?'...':''}</p></div>}
+            {r.adverse_reactions&&<div className="drug-section"><h4>Adverse Reactions</h4><p>{r.adverse_reactions[0]?.slice(0,400)}{r.adverse_reactions[0]?.length>400?'...':''}</p></div>}
+          </div>
+        </div>
+      );})()}
+    </div>}
+  </>);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// §H3 — PAGE: GLOBAL HEALTH STATS (disease.sh API)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function PageGlobalStats({toast}){
+  const[global,setGlobal]=useState(null);
+  const[countries,setCountries]=useState([]);
+  const[loading,setLoading]=useState(true);
+  const[tab,setTab]=useState('overview');
+  const[sortBy,setSortBy]=useState('cases');
+  const[search,setSearch]=useState('');
+
+  const load=useCallback(()=>{
+    setLoading(true);
+    Promise.all([
+      fetch('https://disease.sh/v3/covid-19/all').then(r=>r.json()),
+      fetch('https://disease.sh/v3/covid-19/countries?sort=cases').then(r=>r.json()),
+    ]).then(([g,c])=>{
+      setGlobal(g);
+      setCountries(Array.isArray(c)?c:[]);
+      setLoading(false);
+    }).catch(()=>{
+      toast('Failed to load health statistics. Retrying...','error');
+      setLoading(false);
+    });
+  },[toast]);
+
+  useEffect(()=>{load();},[load]);
+
+  const fmtBig=(n)=>n>=1e9?`${(n/1e9).toFixed(2)}B`:n>=1e6?`${(n/1e6).toFixed(1)}M`:n>=1e3?`${(n/1e3).toFixed(0)}K`:n?.toLocaleString()||'—';
+
+  const filtered=countries
+    .filter(c=>!search||c.country.toLowerCase().includes(search.toLowerCase()))
+    .sort((a,b)=>b[sortBy]-a[sortBy])
+    .slice(0,50);
+
+  const maxCases=filtered[0]?.[sortBy]||1;
+
+  return(<>
+    <div className="pnl" style={{marginBottom:20,background:'linear-gradient(135deg,var(--bg2),var(--bg3))'}}>
+      <div className="pnl-h">
+        <span className="pnl-t"><IC.Globe sz={15} c="var(--acc)"/>Global Health Dashboard</span>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          {global&&<span style={{fontSize:11,color:'var(--t4)'}}>Updated {new Date(global.updated).toLocaleTimeString()}</span>}
+          <button className="btn btn-g btn-sm" onClick={load}><IC.Refresh sz={13}/>Refresh</button>
+        </div>
+      </div>
+      {loading&&<div style={{padding:32,display:'flex',justifyContent:'center',gap:8,color:'var(--t4)'}}><span className="spin"/>Loading global statistics...</div>}
+      {!loading&&global&&<div className="stats" style={{padding:16,margin:0,borderBottom:'1px solid var(--brd)',gridTemplateColumns:'repeat(auto-fill,minmax(150px,1fr))'}}>
+        {[
+          {l:'Total Cases',v:fmtBig(global.cases),c:'var(--ylw)',ic:IC.Virus},
+          {l:'Active Cases',v:fmtBig(global.active),c:'var(--acc)',ic:IC.Activity},
+          {l:'Recovered',v:fmtBig(global.recovered),c:'var(--grn)',ic:IC.Check},
+          {l:'Deaths',v:fmtBig(global.deaths),c:'var(--red)',ic:IC.Alert},
+          {l:'Critical',v:fmtBig(global.critical),c:'var(--pnk)',ic:IC.Heart},
+          {l:'Countries',v:global.affectedCountries,c:'var(--pur)',ic:IC.Globe},
+        ].map((s,i)=><div key={i} className="scard"><div className="scard-h"><div className="scard-ic" style={{background:`${s.c}22`,color:s.c}}><s.ic sz={18}/></div></div><div className="gs-num" style={{color:s.c}}>{s.v}</div><div className="slab">{s.l}</div></div>)}
+      </div>}
+    </div>
+
+    <div className="pnl">
+      <div className="pnl-h">
+        <div className="tabs" style={{padding:0,borderBottom:'none'}}>
+          {['overview','table'].map(t=><button key={t} className={`tab ${tab===t?'on':''}`} onClick={()=>setTab(t)}>{t.charAt(0).toUpperCase()+t.slice(1)}</button>)}
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          <div className="srch" style={{}}><IC.Search sz={13}/><input placeholder="Filter country..." value={search} onChange={e=>setSearch(e.target.value)} style={{width:140}}/></div>
+          <select className="fsel" style={{width:110,padding:'5px 8px',fontSize:11}} value={sortBy} onChange={e=>setSortBy(e.target.value)}>
+            <option value="cases">Cases</option><option value="deaths">Deaths</option><option value="recovered">Recovered</option><option value="active">Active</option>
+          </select>
+        </div>
+      </div>
+      {loading&&<div style={{padding:20}}>{Array(8).fill(0).map((_,i)=><Skel key={i} h={44} style={{marginBottom:6}}/>)}</div>}
+      {!loading&&tab==='overview'&&<div style={{padding:0}}>{filtered.slice(0,20).map((c,i)=><div key={c.countryInfo?._id||i} className="gs-ctry" style={{padding:'10px 18px'}}>
+        <div className="gs-rank">{i+1}</div>
+        <div className="gs-flag">{c.countryInfo?.flag?<img src={c.countryInfo.flag} alt={c.country} style={{width:24,height:16,objectFit:'cover',borderRadius:2}}/>:c.country.slice(0,2)}</div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontWeight:600,fontSize:12,marginBottom:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.country}</div>
+          <div className="gs-bar-wrap"><div className="gs-bar" style={{width:`${Math.round((c[sortBy]||0)/maxCases*100)}%`,background:sortBy==='deaths'?'var(--red)':sortBy==='recovered'?'var(--grn)':sortBy==='active'?'var(--acc)':'var(--ylw)'}}/></div>
+        </div>
+        <div style={{textAlign:'right',flexShrink:0}}>
+          <div style={{fontFamily:'var(--fm)',fontWeight:700,fontSize:12}}>{fmtBig(c[sortBy]||0)}</div>
+          <div style={{fontSize:10,color:'var(--t4)'}}>{sortBy}</div>
+        </div>
+      </div>)}</div>}
+      {!loading&&tab==='table'&&<div className="dtbl-wrap"><table className="dtbl"><thead><tr><th>#</th><th>Country</th><th>Cases</th><th>Active</th><th>Recovered</th><th>Deaths</th><th>Critical</th><th>Per 1M</th></tr></thead><tbody>
+        {filtered.map((c,i)=><tr key={c.countryInfo?._id||i}>
+          <td style={{color:'var(--t4)',fontFamily:'var(--fm)',fontSize:11}}>{i+1}</td>
+          <td><div style={{display:'flex',alignItems:'center',gap:8}}>{c.countryInfo?.flag&&<img src={c.countryInfo.flag} alt="" style={{width:20,height:13,objectFit:'cover',borderRadius:2}}/>}<span style={{fontWeight:600}}>{c.country}</span></div></td>
+          <td style={{fontFamily:'var(--fm)',color:'var(--ylw)',fontWeight:600}}>{fmtBig(c.cases)}</td>
+          <td style={{fontFamily:'var(--fm)',color:'var(--acc)'}}>{fmtBig(c.active)}</td>
+          <td style={{fontFamily:'var(--fm)',color:'var(--grn)'}}>{fmtBig(c.recovered)}</td>
+          <td style={{fontFamily:'var(--fm)',color:'var(--red)',fontWeight:600}}>{fmtBig(c.deaths)}</td>
+          <td style={{fontFamily:'var(--fm)',color:'var(--pnk)'}}>{fmtBig(c.critical)}</td>
+          <td style={{fontFamily:'var(--fm)',fontSize:11,color:'var(--t3)'}}>{fmtBig(c.casesPerOneMillion)}</td>
+        </tr>)}
+      </tbody></table></div>}
+    </div>
+  </>);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// §H4 — PAGE: HOSPITAL LOCATOR & MAPS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const GMAPS_KEY = process.env.REACT_APP_GOOGLE_MAPS_KEY || '';
+const HOSPITAL_COORDS = { lat: 12.9716, lng: 77.5946 }; // MG Road, Bengaluru
+const HOSPITAL_ADDRESS = '12 MG Road, Bengaluru, Karnataka 560001';
+
+const MAP_DARK_STYLE = [
+  {elementType:'geometry',stylers:[{color:'#0c1322'}]},
+  {elementType:'labels.text.stroke',stylers:[{color:'#0c1322'}]},
+  {elementType:'labels.text.fill',stylers:[{color:'#9aa8c4'}]},
+  {featureType:'administrative.locality',elementType:'labels.text.fill',stylers:[{color:'#9aa8c4'}]},
+  {featureType:'poi',elementType:'labels.text.fill',stylers:[{color:'#9aa8c4'}]},
+  {featureType:'poi.park',elementType:'geometry',stylers:[{color:'#1a2e1a'}]},
+  {featureType:'poi.park',elementType:'labels.text.fill',stylers:[{color:'#6b9a76'}]},
+  {featureType:'poi.medical',elementType:'geometry',stylers:[{color:'#1a2540'}]},
+  {featureType:'road',elementType:'geometry',stylers:[{color:'#1e2d4a'}]},
+  {featureType:'road',elementType:'geometry.stroke',stylers:[{color:'#131c30'}]},
+  {featureType:'road',elementType:'labels.text.fill',stylers:[{color:'#6b7a9a'}]},
+  {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#283a5e'}]},
+  {featureType:'road.highway',elementType:'geometry.stroke',stylers:[{color:'#0c1322'}]},
+  {featureType:'road.highway',elementType:'labels.text.fill',stylers:[{color:'#9aa8c4'}]},
+  {featureType:'transit',elementType:'geometry',stylers:[{color:'#1a2540'}]},
+  {featureType:'transit.station',elementType:'labels.text.fill',stylers:[{color:'#9aa8c4'}]},
+  {featureType:'water',elementType:'geometry',stylers:[{color:'#060b18'}]},
+  {featureType:'water',elementType:'labels.text.fill',stylers:[{color:'#4a5875'}]},
+  {featureType:'water',elementType:'labels.text.stroke',stylers:[{color:'#060b18'}]},
+];
+
+function useGoogleMaps(apiKey) {
+  const [loaded, setLoaded] = useState(() => !!(window.google && window.google.maps));
+  const [error, setError]   = useState(false);
+  useEffect(() => {
+    if (!apiKey) return;
+    if (window.google && window.google.maps) { setLoaded(true); return; }
+    if (document.querySelector('#gmaps-sdk')) return;
+    const s = document.createElement('script');
+    s.id = 'gmaps-sdk';
+    s.async = true;
+    window.__gmapsReady = () => { setLoaded(true); delete window.__gmapsReady; };
+    s.onerror = () => setError(true);
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,geometry&callback=__gmapsReady`;
+    document.head.appendChild(s);
+  }, [apiKey]);
+  return { loaded, error };
+}
+
+function PageHospitalMap({ toast }) {
+  const pts = useSel(s => s.patients);
+  const mapRef          = useRef(null);
+  const mapObj          = useRef(null);
+  const dirRenderer     = useRef(null);
+  const placeSvc        = useRef(null);
+  const userMarkerRef   = useRef(null);
+  const placeMarkersRef = useRef([]);
+
+  const [userLoc,       setUserLoc]       = useState(null);
+  const [nearbyPlaces,  setNearbyPlaces]  = useState([]);
+  const [activeTab,     setActiveTab]     = useState('hospitals');
+  const [routeInfo,     setRouteInfo]     = useState(null);
+  const [routeSteps,    setRouteSteps]    = useState([]);
+  const [selectedDest,  setSelectedDest]  = useState(null);
+  const [loadingLoc,    setLoadingLoc]    = useState(false);
+  const [loadingRoute,  setLoadingRoute]  = useState(false);
+  const [loadingPlaces, setLoadingPlaces] = useState(false);
+  const [travelMode,    setTravelMode]    = useState('DRIVING');
+  const [showSteps,     setShowSteps]     = useState(false);
+
+  const { loaded: mapsLoaded, error: mapsError } = useGoogleMaps(GMAPS_KEY);
+
+  const clearPlaceMarkers = useCallback(() => {
+    placeMarkersRef.current.forEach(m => m.setMap(null));
+    placeMarkersRef.current = [];
+  }, []);
+
+  const searchNearby = useCallback((type, mapInstance) => {
+    const mp = mapInstance || mapObj.current;
+    if (!mp) return;
+    const svc = placeSvc.current || new window.google.maps.places.PlacesService(mp);
+    setLoadingPlaces(true);
+    clearPlaceMarkers();
+    svc.nearbySearch({ location: HOSPITAL_COORDS, radius: 5000, type }, (results, status) => {
+      setLoadingPlaces(false);
+      const OK = window.google.maps.places.PlacesServiceStatus.OK;
+      if (status === OK && results) {
+        const places = results.slice(0, 12).map(p => ({
+          id:          p.place_id,
+          name:        p.name,
+          address:     p.vicinity || '',
+          rating:      p.rating,
+          ratingCount: p.user_ratings_total,
+          open:        p.opening_hours?.open_now,
+          lat:         p.geometry.location.lat(),
+          lng:         p.geometry.location.lng(),
+        }));
+        setNearbyPlaces(places);
+        const colors = { hospital: '#ff5252', pharmacy: '#00e676', doctor: '#ffab00' };
+        const markerColor = colors[type] || '#448aff';
+        places.forEach(pl => {
+          const m = new window.google.maps.Marker({
+            position: { lat: pl.lat, lng: pl.lng },
+            map: mp,
+            title: pl.name,
+            icon: {
+              path: window.google.maps.SymbolPath.CIRCLE,
+              scale: 8,
+              fillColor: markerColor,
+              fillOpacity: 0.85,
+              strokeColor: '#fff',
+              strokeWeight: 2,
+            },
+          });
+          placeMarkersRef.current.push(m);
+        });
+      } else {
+        setNearbyPlaces([]);
+        if (status !== window.google.maps.places.PlacesServiceStatus.ZERO_RESULTS) {
+          toast('Could not load nearby places. Verify your Maps API key has Places API enabled.', 'error');
+        }
+      }
+    });
+  }, [clearPlaceMarkers, toast]);
+
+  // Initialise map once SDK loads
+  useEffect(() => {
+    if (!mapsLoaded || !mapRef.current || mapObj.current) return;
+    const map = new window.google.maps.Map(mapRef.current, {
+      center: HOSPITAL_COORDS,
+      zoom: 14,
+      styles: MAP_DARK_STYLE,
+      zoomControl: true,
+      mapTypeControl: false,
+      streetViewControl: true,
+      fullscreenControl: true,
+      gestureHandling: 'cooperative',
+    });
+    mapObj.current = map;
+
+    // Hospital pin (custom cross/plus icon)
+    const svgPin = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="44" viewBox="0 0 36 44">
+      <ellipse cx="18" cy="41" rx="7" ry="3" fill="rgba(0,0,0,0.4)"/>
+      <path d="M18 2C9.7 2 3 8.7 3 17c0 12.5 15 25 15 25S33 29.5 33 17C33 8.7 26.3 2 18 2z" fill="#00e5ff" stroke="#fff" stroke-width="1.5"/>
+      <rect x="14" y="10" width="8" height="14" rx="1" fill="white"/>
+      <rect x="11" y="14" width="14" height="6" rx="1" fill="white"/>
+      <rect x="15" y="11" width="6" height="12" rx="0.5" fill="#00b8d4"/>
+      <rect x="12" y="15" width="12" height="4" rx="0.5" fill="#00b8d4"/>
+    </svg>`;
+    new window.google.maps.Marker({
+      position: HOSPITAL_COORDS,
+      map,
+      title: 'MedVault Pro Hospital',
+      icon: {
+        url: 'data:image/svg+xml,' + encodeURIComponent(svgPin),
+        scaledSize: new window.google.maps.Size(36, 44),
+        anchor: new window.google.maps.Point(18, 44),
+      },
+      zIndex: 1000,
+    });
+
+    // Directions renderer with cyan route line
+    const dr = new window.google.maps.DirectionsRenderer({
+      suppressMarkers: false,
+      polylineOptions: { strokeColor: '#00e5ff', strokeWeight: 5, strokeOpacity: 0.85 },
+    });
+    dr.setMap(map);
+    dirRenderer.current = dr;
+
+    placeSvc.current = new window.google.maps.places.PlacesService(map);
+    searchNearby('hospital', map);
+  }, [mapsLoaded, searchNearby]);
+
+  const getMyLocation = () => {
+    if (!navigator.geolocation) { toast('Geolocation is not supported by your browser.', 'error'); return; }
+    setLoadingLoc(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserLoc(loc);
+        if (userMarkerRef.current) userMarkerRef.current.setMap(null);
+        userMarkerRef.current = new window.google.maps.Marker({
+          position: loc,
+          map: mapObj.current,
+          title: 'Your Location',
+          icon: {
+            path: window.google.maps.SymbolPath.CIRCLE,
+            scale: 11,
+            fillColor: '#00e676',
+            fillOpacity: 0.9,
+            strokeColor: '#fff',
+            strokeWeight: 2.5,
+          },
+          zIndex: 999,
+        });
+        mapObj.current.panTo(loc);
+        setLoadingLoc(false);
+        toast('Location detected! You can now get directions.', 'success');
+      },
+      err => {
+        setLoadingLoc(false);
+        toast(err.code === 1 ? 'Location permission denied. Please allow access in browser settings.' : 'Could not detect your location.', 'error');
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
+  const getDirectionsTo = useCallback((destination, destName) => {
+    if (!userLoc) { toast('Get your location first using "My Location".', 'warn'); return; }
+    setLoadingRoute(true);
+    setSelectedDest(destName);
+    setRouteInfo(null);
+    setRouteSteps([]);
+    const ds = new window.google.maps.DirectionsService();
+    ds.route(
+      { origin: userLoc, destination, travelMode: window.google.maps.TravelMode[travelMode] },
+      (result, status) => {
+        setLoadingRoute(false);
+        if (status === 'OK') {
+          dirRenderer.current.setDirections(result);
+          const leg = result.routes[0].legs[0];
+          setRouteInfo({ distance: leg.distance.text, duration: leg.duration.text });
+          setRouteSteps(leg.steps.map(s => ({
+            instruction: s.instructions.replace(/<[^>]+>/g, ''),
+            distance:    s.distance.text,
+          })));
+          toast(`Route found: ${leg.distance.text} · ~${leg.duration.text}`, 'success');
+        } else {
+          setSelectedDest(null);
+          toast('Could not find a route. Try a different travel mode.', 'error');
+        }
+      }
+    );
+  }, [userLoc, travelMode, toast]);
+
+  const openInGoogleMaps = (lat, lng, name) => {
+    const base = 'https://www.google.com/maps/dir/';
+    const url  = userLoc
+      ? `${base}${userLoc.lat},${userLoc.lng}/${lat},${lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleTabChange = tab => {
+    setActiveTab(tab);
+    setNearbyPlaces([]);
+    setRouteInfo(null); setRouteSteps([]); setSelectedDest(null); setShowSteps(false);
+    if (dirRenderer.current) dirRenderer.current.setDirections({ routes: [] });
+    searchNearby({ hospitals: 'hospital', pharmacies: 'pharmacy', emergency: 'hospital', clinics: 'doctor' }[tab]);
+  };
+
+  const clearRoute = () => {
+    setRouteInfo(null); setRouteSteps([]); setSelectedDest(null); setShowSteps(false);
+    if (dirRenderer.current) dirRenderer.current.setDirections({ routes: [] });
+  };
+
+  // ── No API key: show setup card + feature preview ──────────────────────────
+  if (!GMAPS_KEY) return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="pnl map-no-key">
+        <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'var(--acc-d)', border: '2px solid rgba(0,229,255,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+          <IC.Map sz={32} c="var(--acc)" />
+        </div>
+        <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 10 }}>Hospital Locator &amp; Route Navigation</h2>
+        <p style={{ color: 'var(--t3)', fontSize: 14, maxWidth: 520, margin: '0 auto 24px', lineHeight: 1.6 }}>
+          Add a Google Maps API key to enable the live interactive map with GPS routing, nearby hospitals, pharmacies and step-by-step directions.
+        </p>
+        <div className="map-key-hint">
+          <div style={{ fontSize: 10, color: 'var(--t4)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1 }}>Add to your .env file</div>
+          <code style={{ fontFamily: 'var(--fm)', color: 'var(--acc)', fontSize: 13 }}>REACT_APP_GOOGLE_MAPS_KEY=AIzaSy…</code>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--t4)', marginTop: 8 }}>
+          Get a free key at <strong style={{ color: 'var(--t2)' }}>console.cloud.google.com</strong>
+          &nbsp;→ Enable <em>Maps JavaScript API</em>, <em>Places API</em> &amp; <em>Directions API</em>
+        </div>
+      </div>
+      <div className="stats" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+        {[
+          { label: 'Live Dark Map',    desc: 'Custom dark-themed interactive map',  icon: IC.Map,       c: 'cy' },
+          { label: 'GPS Location',     desc: 'One-click current location detection', icon: IC.Activity,  c: 'gn' },
+          { label: 'Turn-by-Turn Nav', desc: 'Driving · Walking · Transit · Cycling',icon: IC.ChevRight, c: 'yl' },
+          { label: 'Nearby Places',    desc: 'Hospitals, pharmacies, clinics, ERs',  icon: IC.Building,  c: 'pr' },
+        ].map((f, i) => (
+          <div key={i} className="scard">
+            <div className="scard-h"><div className={`scard-ic ${f.c}`}><f.icon sz={18} /></div></div>
+            <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{f.label}</div>
+            <div className="slab">{f.desc}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (mapsError) return (
+    <div className="pnl" style={{ padding: 40, textAlign: 'center' }}>
+      <IC.Alert sz={40} c="var(--red)" />
+      <h3 style={{ marginTop: 12, color: 'var(--red)' }}>Maps API failed to load</h3>
+      <p style={{ color: 'var(--t4)', fontSize: 13, marginTop: 6 }}>Check your API key and ensure Maps JavaScript + Places + Directions APIs are enabled.</p>
+    </div>
+  );
+
+  const TABS = [
+    { id: 'hospitals',  label: 'Hospitals',  dot: 'var(--red)' },
+    { id: 'pharmacies', label: 'Pharmacies', dot: 'var(--grn)' },
+    { id: 'emergency',  label: 'Emergency',  dot: 'var(--ylw)' },
+    { id: 'clinics',    label: 'Clinics',    dot: 'var(--acc)' },
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      {/* ── Stats bar ───────────────────────────────────────────────────────── */}
+      <div className="stats" style={{ gridTemplateColumns: 'repeat(4,1fr)', marginBottom: 0 }}>
+        <div className="scard">
+          <div className="scard-h"><div className="scard-ic cy"><IC.Map sz={18} /></div></div>
+          <div className="sval" style={{ fontSize: 20 }}>BLR</div>
+          <div className="slab">Hospital Campus · Bengaluru</div>
+        </div>
+        <div className="scard">
+          <div className="scard-h"><div className="scard-ic gn"><IC.Building sz={18} /></div></div>
+          <div className="sval">{nearbyPlaces.length || '—'}</div>
+          <div className="slab">Nearby Places Loaded</div>
+        </div>
+        <div className="scard">
+          <div className="scard-h"><div className="scard-ic yl"><IC.Clock sz={18} /></div></div>
+          <div className="sval" style={{ fontSize: routeInfo ? 20 : 26 }}>{routeInfo ? routeInfo.duration : '—'}</div>
+          <div className="slab">{routeInfo ? 'Est. Travel Time' : 'Route duration'}</div>
+        </div>
+        <div className="scard">
+          <div className="scard-h"><div className="scard-ic pr"><IC.TrendUp sz={18} /></div></div>
+          <div className="sval" style={{ fontSize: routeInfo ? 20 : 26 }}>{routeInfo ? routeInfo.distance : '—'}</div>
+          <div className="slab">{routeInfo ? `Distance · ${travelMode.charAt(0) + travelMode.slice(1).toLowerCase()}` : 'Route distance'}</div>
+        </div>
+      </div>
+
+      {/* ── Main grid: map + sidebar ─────────────────────────────────────────── */}
+      <div className="map-layout">
+
+        {/* MAP PANEL */}
+        <div className="pnl" style={{ overflow: 'hidden' }}>
+          {/* Toolbar */}
+          <div className="pnl-h" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <span className="pnl-t"><IC.Map sz={15} c="var(--acc)" />Hospital Locator &amp; Route Navigation</span>
+            <div style={{ display: 'flex', gap: 8, marginLeft: 'auto', flexWrap: 'wrap' }}>
+              <select
+                className="fsel"
+                style={{ width: 130, padding: '5px 8px', fontSize: 11 }}
+                value={travelMode}
+                onChange={e => setTravelMode(e.target.value)}
+              >
+                <option value="DRIVING">🚗 Driving</option>
+                <option value="WALKING">🚶 Walking</option>
+                <option value="TRANSIT">🚌 Transit</option>
+                <option value="BICYCLING">🚲 Cycling</option>
+              </select>
+              <button
+                className="btn btn-s btn-sm"
+                onClick={getMyLocation}
+                disabled={loadingLoc || !mapsLoaded}
+                title="Detect your GPS location"
+              >
+                {loadingLoc
+                  ? <><span className="spin" style={{ width: 11, height: 11 }} />Locating…</>
+                  : <><IC.Activity sz={13} />My Location</>}
+              </button>
+              <button
+                className="btn btn-p btn-sm"
+                onClick={() => getDirectionsTo(HOSPITAL_COORDS, 'MedVault Pro Hospital')}
+                disabled={loadingRoute || !userLoc}
+                title={!userLoc ? 'Detect your location first' : 'Get route to hospital'}
+              >
+                {loadingRoute
+                  ? <><span className="spin" style={{ width: 11, height: 11 }} />Routing…</>
+                  : <><IC.Map sz={13} />Route to Hospital</>}
+              </button>
+              {routeInfo && (
+                <button className="btn btn-d btn-sm" onClick={clearRoute}>
+                  <IC.Close sz={13} />Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Loading state */}
+          {!mapsLoaded && (
+            <div className="ldg" style={{ height: 460 }}>
+              <span className="spin" />Loading Google Maps…
+            </div>
+          )}
+          {/* Map canvas */}
+          <div ref={mapRef} className="map-container" style={{ display: mapsLoaded ? 'block' : 'none' }} />
+
+          {/* Route info bar */}
+          {routeInfo && (
+            <div className="map-route-bar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 11, color: 'var(--t4)', marginBottom: 4 }}>
+                    Route to <strong style={{ color: 'var(--t1)' }}>{selectedDest}</strong>
+                  </div>
+                  <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                    <span style={{ fontFamily: 'var(--fm)', fontWeight: 700, color: 'var(--acc)', fontSize: 17 }}>{routeInfo.distance}</span>
+                    <span style={{ fontFamily: 'var(--fm)', color: 'var(--grn)', fontSize: 17 }}>{routeInfo.duration}</span>
+                    <span style={{ fontSize: 11, color: 'var(--t4)' }}>
+                      {travelMode === 'DRIVING' ? '🚗' : travelMode === 'WALKING' ? '🚶' : travelMode === 'TRANSIT' ? '🚌' : '🚲'}
+                      &nbsp;{travelMode.charAt(0) + travelMode.slice(1).toLowerCase()}
+                    </span>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button className="btn btn-s btn-sm" onClick={() => setShowSteps(s => !s)}>
+                    <IC.Clipboard sz={12} />{showSteps ? 'Hide' : 'Steps'} ({routeSteps.length})
+                  </button>
+                  <button
+                    className="btn btn-g btn-sm"
+                    onClick={() => openInGoogleMaps(HOSPITAL_COORDS.lat, HOSPITAL_COORDS.lng, 'MedVault Pro Hospital')}
+                  >
+                    <IC.Globe sz={12} />Open in Maps
+                  </button>
+                </div>
+              </div>
+
+              {showSteps && routeSteps.length > 0 && (
+                <div className="map-route-steps">
+                  {routeSteps.map((step, i) => (
+                    <div key={i} className="map-step">
+                      <span className="map-step-num">{i + 1}</span>
+                      <span className="map-step-text">{step.instruction}</span>
+                      <span className="map-step-dist">{step.distance}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* SIDEBAR */}
+        <div className="map-sidebar">
+          {/* Hospital info card */}
+          <div className="map-hospital-card">
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 10, background: 'var(--acc-d)', border: '1px solid rgba(0,229,255,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <IC.Building sz={20} c="var(--acc)" />
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>MedVault Pro Hospital</div>
+                <div style={{ fontSize: 11, color: 'var(--grn)', marginTop: 2 }}>● Open · 24 × 7 Emergency</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--t4)', marginBottom: 12, lineHeight: 1.6, display: 'flex', gap: 5 }}>
+              <IC.Map sz={11} c="var(--t4)" style={{ flexShrink: 0, marginTop: 2 }} />
+              {HOSPITAL_ADDRESS}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                className="btn btn-p btn-sm"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => getDirectionsTo(HOSPITAL_COORDS, 'MedVault Pro Hospital')}
+                disabled={!userLoc || loadingRoute}
+              >
+                <IC.Activity sz={12} />Get Directions
+              </button>
+              <button
+                className="btn btn-s btn-sm"
+                onClick={() => openInGoogleMaps(HOSPITAL_COORDS.lat, HOSPITAL_COORDS.lng, 'MedVault Pro Hospital')}
+              >
+                <IC.Globe sz={12} />Maps
+              </button>
+            </div>
+          </div>
+
+          {/* Category tabs */}
+          <div className="tabs" style={{ padding: '0 4px', borderBottom: '1px solid var(--brd)' }}>
+            {TABS.map(t => (
+              <button
+                key={t.id}
+                className={`tab ${activeTab === t.id ? 'on' : ''}`}
+                style={{ fontSize: 11, padding: '9px 10px' }}
+                onClick={() => handleTabChange(t.id)}
+              >
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: t.dot, display: 'inline-block', marginRight: 5, verticalAlign: 'middle' }} />
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Place list */}
+          <div className="map-place-list">
+            {loadingPlaces && <div className="ldg"><span className="spin" />Finding places…</div>}
+            {!loadingPlaces && nearbyPlaces.length === 0 && (
+              <div style={{ padding: 28, textAlign: 'center', color: 'var(--t4)', fontSize: 12 }}>
+                <IC.Map sz={28} c="var(--brd)" style={{ display: 'block', margin: '0 auto 8px' }} />
+                No places found in this category
+              </div>
+            )}
+            {nearbyPlaces.map((place, i) => (
+              <div key={place.id || i} className="map-place-item">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 3 }}>
+                  <div style={{ fontWeight: 600, fontSize: 13, flex: 1, paddingRight: 8, lineHeight: 1.3 }}>{place.name}</div>
+                  {place.open !== undefined && (
+                    <span style={{ fontSize: 10, color: place.open ? 'var(--grn)' : 'var(--red)', fontWeight: 700, whiteSpace: 'nowrap', marginTop: 1 }}>
+                      {place.open ? '● Open' : '○ Closed'}
+                    </span>
+                  )}
+                </div>
+                {place.address && (
+                  <div style={{ fontSize: 11, color: 'var(--t4)', marginBottom: 5, lineHeight: 1.4 }}>{place.address}</div>
+                )}
+                {place.rating && (
+                  <div style={{ fontSize: 11, color: 'var(--ylw)', marginBottom: 8 }}>
+                    {'★'.repeat(Math.round(place.rating))}{'☆'.repeat(5 - Math.round(place.rating))}
+                    <span style={{ color: 'var(--t4)', marginLeft: 4 }}>
+                      {place.rating.toFixed(1)}{place.ratingCount ? ` (${place.ratingCount})` : ''}
+                    </span>
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    className="btn btn-p btn-sm"
+                    style={{ flex: 1, justifyContent: 'center', fontSize: 10 }}
+                    onClick={() => getDirectionsTo({ lat: place.lat, lng: place.lng }, place.name)}
+                    disabled={!userLoc || loadingRoute}
+                    title={!userLoc ? 'Detect your location first' : `Route to ${place.name}`}
+                  >
+                    <IC.Activity sz={11} />Directions
+                  </button>
+                  <button
+                    className="btn btn-s btn-sm"
+                    style={{ fontSize: 10 }}
+                    onClick={() => openInGoogleMaps(place.lat, place.lng, place.name)}
+                  >
+                    <IC.Globe sz={11} />Maps
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Patient addresses */}
+          <div style={{ borderTop: '1px solid var(--brd)', padding: '12px 16px' }}>
+            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--t4)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 5 }}>
+              <IC.Patients sz={11} />Patient Home Addresses
+            </div>
+            <div className="map-pat-addr">
+              {pts.slice(0, 8).map(p => (
+                <div key={p.id} className="map-pat-row">
+                  <div style={{ fontSize: 11, flex: 1, color: 'var(--t3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ color: 'var(--t1)', fontWeight: 600 }}>{p.name.split(' ')[0]}</span>
+                    <span style={{ color: 'var(--t4)' }}> · {p.address}</span>
+                  </div>
+                  <button
+                    className="btn btn-g btn-sm"
+                    style={{ padding: '3px 7px', fontSize: 10, flexShrink: 0 }}
+                    onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}`, '_blank', 'noopener,noreferrer')}
+                    title={`View ${p.name}'s address on Maps`}
+                  >
+                    <IC.Map sz={10} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ━━━ ROOT EXPORT ━━━
 export default function Healthcare(){
-  const[state,dispatch]=useReducer(rootReducer,init);
-  return<Ctx.Provider value={{state,dispatch}}><Shell/></Ctx.Provider>;
+  return<Shell/>;
 }
